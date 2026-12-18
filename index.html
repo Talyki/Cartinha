@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff0f3">
+<title>Cartinha Digital</title>
+<style>
+:root{--pink:#bd718b;--ink:#713e52;--line:#ead7df}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#fff9fb;color:#47313a}
+header{padding:16px max(16px,calc((100% - 1050px)/2));background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5}
+h1{font: bold 20px Georgia,serif;margin:0;color:var(--ink)}button,.btn{border:1px solid var(--line);background:white;color:#573b47;padding:10px 13px;border-radius:10px;font-weight:600;cursor:pointer}button.primary{background:var(--pink);color:white;border-color:var(--pink)}
+main{max-width:1050px;margin:20px auto;padding:0 14px}.toolbar,.actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.canvas{height:min(68vh,680px);min-height:420px;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:#fff0f3;box-shadow:0 8px 30px #5b293010;touch-action:pan-y}
+.hint{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#bd718b;pointer-events:none;padding:20px}.hint b{font:26px Georgia,serif}
+.item{position:absolute;min-width:30px;max-width:80%;padding:5px;white-space:pre-wrap;overflow-wrap:anywhere;cursor:grab;user-select:none;touch-action:none}.item.selected{outline:1px dashed var(--pink);outline-offset:3px}.item img{display:block;width:100%;height:auto;max-height:260px;object-fit:contain;border-radius:7px;pointer-events:none}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}label{font-size:12px;color:#765e68;display:block}input,textarea{display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--line);border-radius:9px;background:#fffafd;color:#47313a}input[type=color]{height:40px;padding:3px}textarea{resize:vertical}.hidden{display:none!important}.muted{font-size:12px;color:#806d75}#status{font-size:13px;margin-top:8px;color:#7d4d61}.viewer header{position:static}.viewer .toolbar,.viewer .panel{display:none}.viewer main{max-width:900px}.viewer .canvas{height:auto;min-height:70vh}
+@media(max-width:600px){header{padding:12px}.canvas{height:65vh;min-height:400px}.toolbar button{flex:1 1 auto;padding:9px 8px;font-size:12px}}
+</style>
+</head>
+<body>
+<header><h1>💌 Cartinha Digital</h1><button id="viewBtn">Visualizar</button></header>
+<main>
+<section id="editor">
+<div class="toolbar">
+<button class="primary" id="addText">＋ Texto</button><button id="addPhoto">▧ Foto</button><button id="addHeart">♥ Coração</button><button id="pickBg">🎨 Fundo</button><button id="removeSel">Desmarcar</button>
+<input id="photos" type="file" accept="image/*" multiple class="hidden"><input id="bgPicker" type="color" value="#fff0f3" class="hidden">
+</div>
+<div class="canvas" id="canvas"><div class="hint" id="hint"><div style="font-size:38px">💌</div><b>Sua história começa aqui...</b><span>Adicione fotos, textos e decorações.</span></div></div>
+<div class="panel hidden" id="editPanel">
+<strong>Elemento selecionado</strong>
+<div class="grid" style="margin-top:10px">
+<label>Texto<textarea id="textValue" rows="2"></textarea></label>
+<label>Cor do texto<input id="textColor" type="color" value="#713e52"></label>
+<label>Tamanho (px)<input id="textSize" type="number" min="10" max="60" value="22"></label>
+</div><div class="actions" style="margin:10px 0 0"><button id="bold">Negrito</button><button id="front">Trazer para frente</button><button id="delete">Excluir</button></div>
+</div>
+<div class="panel">
+<strong>Configurações</strong><div class="grid" style="margin-top:10px">
+<label>Título<input id="letterTitle" maxlength="70" value="Uma cartinha para você ❤️"></label>
+<label>Cor do fundo<input id="bgColor" type="color" value="#fff0f3"></label>
+</div>
+<div class="actions" style="margin:12px 0 0"><button id="save">Salvar neste aparelho</button><button id="clear">Limpar cartinha</button></div>
+</div>
+<div class="panel"><strong>Compartilhar</strong><p class="muted">O link guarda a cartinha no próprio endereço. Para fotos grandes, reduza o tamanho das imagens antes de adicionar.</p><button class="primary" id="share">Copiar link da cartinha</button><div id="status" role="status"></div></div>
+</section>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),canvas=$('canvas');let items=[],selected=null,z=1;
+const setStatus=t=>$('status').textContent=t;
+function hint(){ $('hint').style.display=items.length?'none':'grid';}
+function choose(el){if(selected)selected.classList.remove('selected');selected=el;if(el){el.classList.add('selected');$('editPanel').classList.remove('hidden');$('textValue').value=el.dataset.text||'';$('textColor').value=el.dataset.color||'#713e52';$('textSize').value=el.dataset.size||22}else $('editPanel').classList.add('hidden')}
+function drag(el){let start=null;el.addEventListener('pointerdown',e=>{e.preventDefault();choose(el);start={x:e.clientX,y:e.clientY,l:el.offsetLeft,t:el.offsetTop};el.setPointerCapture(e.pointerId)});el.addEventListener('pointermove',e=>{if(!start)return;let r=canvas.getBoundingClientRect(),x=Math.max(0,Math.min(r.width-el.offsetWidth,start.l+e.clientX-start.x)),y=Math.max(0,Math.min(r.height-el.offsetHeight,start.t+e.clientY-start.y));el.style.left=x/r.width*100+'%';el.style.top=y/r.height*100+'%'});el.addEventListener('pointerup',()=>start=null);el.addEventListener('pointercancel',()=>start=null)}
+function add(type,value,x=25,y=25){let el=document.createElement('div');el.className='item';el.dataset.type=type;el.style.left=x+'%';el.style.top=y+'%';el.style.zIndex=++z;if(type==='text'){el.dataset.text=value;el.dataset.color='#713e52';el.dataset.size=22;el.textContent=value;el.style.cssText+= ';color:#713e52;font:22px Georgia,serif'}if(type==='heart'){el.textContent='❤️';el.style.fontSize='38px'}if(type==='image'){let im=document.createElement('img');im.src=value;el.append(im);el.style.width='42%';el.dataset.src=value}canvas.append(el);items.push(el);drag(el);choose(el);hint();return el}
+$('addText').onclick=()=>add('text','Escreva sua mensagem aqui...');$('addHeart').onclick=()=>add('heart','❤️');$('addPhoto').onclick=()=>$('photos').click();
+$('photos').onchange=e=>{[...e.target.files].forEach(f=>{let r=new FileReader();r.onload=()=>add('image',r.result,12+Math.random()*35,12+Math.random()*30);r.readAsDataURL(f)});e.target.value=''};
+$('pickBg').onclick=()=>$('bgPicker').click();$('bgPicker').oninput=e=>{canvas.style.background=e.target.value;$('bgColor').value=e.target.value};$('bgColor').oninput=e=>{canvas.style.background=e.target.value;$('bgPicker').value=e.target.value};
+$('removeSel').onclick=()=>choose(null);$('textValue').oninput=e=>{if(selected?.dataset.type==='text'){selected.textContent=e.target.value;selected.dataset.text=e.target.value}};$('textColor').oninput=e=>{if(selected){selected.style.color=e.target.value;selected.dataset.color=e.target.value}};$('textSize').oninput=e=>{if(selected){let n=Math.max(10,Math.min(60,+e.target.value||22));selected.style.fontSize=n+'px';selected.dataset.size=n}};
+$('bold').onclick=()=>{if(selected)selected.style.fontWeight=selected.style.fontWeight==='bold'?'normal':'bold'};$('front').onclick=()=>{if(selected)selected.style.zIndex=++z};$('delete').onclick=()=>{if(selected){items=items.filter(x=>x!==selected);selected.remove();choose(null);hint()}};
+function getData(){return{title:$('letterTitle').value,bg:$('bgColor').value,items:items.map(e=>({type:e.dataset.type,text:e.dataset.text||'',src:e.dataset.src||'',x:e.style.left,y:e.style.top,color:e.dataset.color||'',size:e.dataset.size||'',weight:e.style.fontWeight||''}))}}
+function load(d){items.forEach(e=>e.remove());items=[];z=1;$('letterTitle').value=d.title||'Uma cartinha para você ❤️';$('bgColor').value=d.bg||'#fff0f3';canvas.style.background=d.bg||'#fff0f3';(d.items||[]).forEach(it=>{let el=add(it.type,it.type==='image'?it.src:it.text,parseFloat(it.x)||10,parseFloat(it.y)||10);el.style.left=it.x||'10%';el.style.top=it.y||'10%';if(it.color){el.style.color=it.color;el.dataset.color=it.color}if(it.size){el.style.fontSize=it.size+'px';el.dataset.size=it.size}if(it.weight)el.style.fontWeight=it.weight});choose(null);hint()}
+$('save').onclick=()=>{try{localStorage.setItem('cartinha-v1',JSON.stringify(getData()));setStatus('Salva neste aparelho!')}catch(e){setStatus('Não foi possível salvar. Tente imagens menores.')}};
+$('share').onclick=async()=>{try{let raw=JSON.stringify(getData()),encoded=btoa(unescape(encodeURIComponent(raw))),url=location.href.split('#')[0]+'#c='+encoded;if(url.length>150000){setStatus('A cartinha está muito grande para um link. Reduza as fotos.');return}await navigator.clipboard.writeText(url);setStatus('Link copiado! Envie pelo WhatsApp.')}catch(e){setStatus('Não foi possível copiar. Verifique a permissão da área de transferência.')}};
+$('clear').onclick=()=>{if(confirm('Apagar todos os elementos?')){items.forEach(e=>e.remove());items=[];choose(null);hint()}};
+$('viewBtn').onclick=()=>{let on=document.body.classList.toggle('viewer');$('viewBtn').textContent=on?'Voltar ao editor':'Visualizar';choose(null)};
+try{let hash=location.hash.match(/#c=(.+)/);if(hash){load(JSON.parse(decodeURIComponent(escape(atob(hash[1])))));document.body.classList.add('viewer');$('viewBtn').textContent='Voltar ao editor'}else{let d=localStorage.getItem('cartinha-v1');if(d)load(JSON.parse(d))}}catch(e){setStatus('Não foi possível abrir esta cartinha.')}
+})();
+</script>
+</body></html>
